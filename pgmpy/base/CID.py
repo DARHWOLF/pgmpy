@@ -125,6 +125,14 @@ class CausalInfluenceDiagram(DAG):
         -----
         UserWarning
             If an existing role is replaced with a different role.
+
+        Examples
+        --------
+        >>> from pgmpy.base import CausalInfluenceDiagram
+        >>> cid = CausalInfluenceDiagram()
+        >>> cid.add_node("Treatment", role="decision")
+        >>> cid.decision_nodes
+        ['Treatment']
         """
 
         if role is not None and role not in self._ALLOWED_NODE_ROLES:
@@ -166,6 +174,14 @@ class CausalInfluenceDiagram(DAG):
         Returns
         -------
         None
+
+        Examples
+        --------
+        >>> from pgmpy.base import CausalInfluenceDiagram
+        >>> cid = CausalInfluenceDiagram()
+        >>> cid.add_nodes_from(["Weather", ("Treatment", {"role": "decision"})])
+        >>> cid.chance_nodes, cid.decision_nodes
+        (['Weather'], ['Treatment'])
         """
         for item in nodes_for_adding:
             if isinstance(item, tuple) and len(item) == 2 and isinstance(item[1], Mapping):
@@ -191,6 +207,14 @@ class CausalInfluenceDiagram(DAG):
         Returns
         -------
         None
+
+        Examples
+        --------
+        >>> from pgmpy.base import CausalInfluenceDiagram
+        >>> cid = CausalInfluenceDiagram()
+        >>> cid.add_edge("Weather", "Health")
+        >>> list(cid.edges())
+        [('Weather', 'Health')]
         """
         self.add_nodes_from(node for node in (u_of_edge, v_of_edge) if node not in self)
         super().add_edge(u_of_edge, v_of_edge, **attr)
@@ -214,6 +238,14 @@ class CausalInfluenceDiagram(DAG):
         Returns
         -------
         None
+
+        Examples
+        --------
+        >>> from pgmpy.base import CausalInfluenceDiagram
+        >>> cid = CausalInfluenceDiagram([("Weather", "Health")])
+        >>> cid.remove_node("Weather")
+        >>> list(cid.nodes())
+        ['Health']
         """
         super().remove_node(n)
         self._probabilities.pop(n, None)
@@ -240,6 +272,14 @@ class CausalInfluenceDiagram(DAG):
         Returns
         -------
         None
+
+        Examples
+        --------
+        >>> from pgmpy.base import CausalInfluenceDiagram
+        >>> cid = CausalInfluenceDiagram([("Weather", "Health")])
+        >>> cid.remove_nodes_from(["Weather", "Health"])
+        >>> list(cid.nodes())
+        []
         """
         for node in nodes:
             self.remove_node(node)
@@ -253,6 +293,14 @@ class CausalInfluenceDiagram(DAG):
         Returns
         -------
         None
+
+        Examples
+        --------
+        >>> from pgmpy.base import CausalInfluenceDiagram
+        >>> cid = CausalInfluenceDiagram([("Weather", "Health")])
+        >>> cid.clear()
+        >>> list(cid.nodes())
+        []
         """
         super().clear()
         self._probabilities.clear()
@@ -269,6 +317,14 @@ class CausalInfluenceDiagram(DAG):
         -------
         CausalInfluenceDiagram
             A copy of this diagram.
+
+        Examples
+        --------
+        >>> from pgmpy.base import CausalInfluenceDiagram
+        >>> cid = CausalInfluenceDiagram(decision_nodes=["Treatment"])
+        >>> copied = cid.copy()
+        >>> copied is cid, copied.decision_nodes
+        (False, ['Treatment'])
         """
         copied = super().copy()
         copied._probabilities = self._probabilities.copy()
@@ -284,6 +340,13 @@ class CausalInfluenceDiagram(DAG):
         -------
         list of hashable
             Nodes assigned the chance role.
+
+        Examples
+        --------
+        >>> from pgmpy.base import CausalInfluenceDiagram
+        >>> cid = CausalInfluenceDiagram([("Weather", "Health")])
+        >>> cid.chance_nodes
+        ['Weather', 'Health']
         """
         return self.get_role("chance")
 
@@ -295,6 +358,13 @@ class CausalInfluenceDiagram(DAG):
         -------
         list of hashable
             Nodes assigned the decision role.
+
+        Examples
+        --------
+        >>> from pgmpy.base import CausalInfluenceDiagram
+        >>> cid = CausalInfluenceDiagram(decision_nodes=["Treatment"])
+        >>> cid.decision_nodes
+        ['Treatment']
         """
         return self.get_role("decision")
 
@@ -306,6 +376,13 @@ class CausalInfluenceDiagram(DAG):
         -------
         list of hashable
             Nodes assigned the utility role.
+
+        Examples
+        --------
+        >>> from pgmpy.base import CausalInfluenceDiagram
+        >>> cid = CausalInfluenceDiagram(utility_nodes=["Utility"])
+        >>> cid.utility_nodes
+        ['Utility']
         """
         return self.get_role("utility")
 
@@ -332,6 +409,14 @@ class CausalInfluenceDiagram(DAG):
             or evidence does not match the graph.
         TypeError
             If an assignment has an invalid type.
+
+        Examples
+        --------
+        >>> from pgmpy.base import CausalInfluenceDiagram
+        >>> cid = CausalInfluenceDiagram(utility_nodes=["Utility"])
+        >>> cid.set_utility("Utility", lambda values: [1.0] * len(values))
+        >>> cid.check_model()
+        True
         """
         for node in self.nodes():
             node_roles = self.get_roles_for_node(node)
@@ -425,6 +510,17 @@ class CausalInfluenceDiagram(DAG):
         Returns
         -------
         None
+
+        Examples
+        --------
+        >>> from pgmpy.base import CausalInfluenceDiagram
+        >>> from pgmpy.parameterization import TabularCPD
+        >>> cid = CausalInfluenceDiagram()
+        >>> cid.add_node("Weather")
+        >>> probabilities = TabularCPD.from_values("Weather", 2, [[0.7], [0.3]])
+        >>> cid.set_probabilities("Weather", probabilities)
+        >>> cid.check_model()
+        True
         """
         if not self.has_node(node):
             raise ValueError(f"Chance node {node!r} is not in the graph.")
@@ -461,6 +557,16 @@ class CausalInfluenceDiagram(DAG):
         Returns
         -------
         None
+
+        Examples
+        --------
+        >>> from pgmpy.base import CausalInfluenceDiagram
+        >>> from pgmpy.parameterization import TabularCPD
+        >>> cid = CausalInfluenceDiagram(decision_nodes=["Treatment"])
+        >>> policy = TabularCPD.from_values("Treatment", 2, [[1.0], [0.0]])
+        >>> cid.set_policy("Treatment", policy)
+        >>> cid.check_model()
+        True
         """
         if not self.has_node(node):
             raise ValueError(f"Decision node {node!r} is not in the graph.")
@@ -493,6 +599,14 @@ class CausalInfluenceDiagram(DAG):
         Returns
         -------
         None
+
+        Examples
+        --------
+        >>> from pgmpy.base import CausalInfluenceDiagram
+        >>> cid = CausalInfluenceDiagram(utility_nodes=["Utility"])
+        >>> cid.set_utility("Utility", lambda values: [1.0] * len(values))
+        >>> cid.check_model()
+        True
         """
 
         if not self.has_node(node):
@@ -535,6 +649,17 @@ class CausalInfluenceDiagram(DAG):
         ValueError
             If an assignment is missing or unfitted, if its target or parents no longer match the graph, or if a
             utility function returns values with an invalid shape or non-finite/non-numeric values.
+
+        Examples
+        --------
+        >>> from pgmpy.base import CausalInfluenceDiagram
+        >>> from pgmpy.parameterization import TabularCPD
+        >>> cid = CausalInfluenceDiagram([("Weather", "Cost")], utility_nodes=["Cost"])
+        >>> cid.set_probabilities("Weather", TabularCPD.from_values("Weather", 2, [[1.0], [0.0]]))
+        >>> cid.set_utility("Cost", lambda values: [1.0] * len(values))
+        >>> samples = cid.simulate(n_samples=2, rng=0)
+        >>> samples["Weather"].tolist(), samples["Cost"].tolist()
+        ([0, 0], [1.0, 1.0])
         """
         if isinstance(n_samples, bool) or not isinstance(n_samples, Integral) or n_samples < 0:
             raise ValueError(f"n_samples must be a non-negative integer, but got {n_samples!r}.")
